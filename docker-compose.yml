@@ -53,13 +53,12 @@ services:
       - ./src/ai-service/models:/app/models:ro
     networks:
       - ocr-network
-    deploy:
-      resources:
-        reservations:
-          devices:
-            - driver: nvidia
-              count: 1
-              capabilities: [gpu]
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:8000/health')"]
+      interval: 30s
+      timeout: 10s
+      start_period: 60s
+      retries: 3
 
   frontend:
     build:
@@ -92,3 +91,4 @@ volumes:
 networks:
   ocr-network:
     driver: bridge
+
