@@ -1,71 +1,116 @@
-<div class="upload-container">
-  <section
-    class="drop-zone"
-    [class.dragging]="dragging()"
-    (dragover)="onDragOver($event)"
-    (dragleave)="onDragLeave($event)"
-    (drop)="onDrop($event)"
-  >
-    <input
-      type="file"
-      accept="image/*"
-      id="file-input"
-      (change)="onFileSelected($event)"
-    />
-    <label for="file-input" class="drop-label">
-      <div class="icon">📄</div>
-      <p>Arraste uma imagem aqui ou clique para selecionar</p>
-      <span class="hint">JPG, PNG | Max 20MB</span>
-    </label>
-  </section>
+<div class="upload-page">
 
-  @if (error()) {
-    <div class="alert error">{{ error() }}</div>
-  }
+  <!-- ETAPA 1: AREA DE UPLOAD -->
+  @if (!result() && !previewUrl()) {
+    <section class="hero">
+      <h2>Extraia dados de documentos automaticamente</h2>
+      <p class="subtitle">Suporte para CNH, RG, notas fiscais e comprovantes</p>
+    </section>
 
-  @if (uploading()) {
-    <div class="progress-bar">
-      <div class="progress-fill" [style.width.%]="progress()"></div>
-      <span>Processando com IA... {{ progress() }}%</span>
+    <div
+      class="drop-zone"
+      [class.dragging]="dragging()"
+      (dragover)="onDragOver($event)"
+      (dragleave)="onDragLeave($event)"
+      (drop)="onDrop($event)"
+    >
+      <input
+        type="file"
+        accept="image/*"
+        id="file-input"
+        (change)="onFileSelected($event)"
+      />
+      <label for="file-input" class="drop-label">
+        <div class="icon">📎</div>
+        <p>Clique ou arraste uma imagem aqui</p>
+        <span class="hint">JPG, PNG, WEBP · Max 20MB</span>
+      </label>
     </div>
   }
 
-  @if (previewUrl(); as url) {
-    <section class="preview-section">
-      <h3>Preview</h3>
-      <img [src]="url" alt="Preview do documento" />
-    </section>
+  @if (error()) {
+    <div class="alert error">⚠️ {{ error() }}</div>
   }
 
+  <!-- ETAPA 2: PROCESSANDO -->
+  @if (uploading()) {
+    <div class="processing-card">
+      <div class="spinner">⏳</div>
+      <h3>Processando com IA...</h3>
+      <div class="progress-bar">
+        <div class="progress-fill" [style.width.%]="progress()"></div>
+      </div>
+      <p>{{ progress() }}% concluido</p>
+    </div>
+  }
+
+  <!-- ETAPA 3: RESULTADO -->
   @if (result(); as doc) {
-    <section class="result-section">
-      <h3>Resultado da Extracao</h3>
-      <div class="status-badge" [class.success]="doc.status === 'completed'" [class.error]="doc.status === 'error'">
-        {{ doc.status === 'completed' ? 'Processado' : 'Erro' }}
+    <div class="result-layout">
+
+      <!-- Coluna esquerda: preview + log -->
+      <div class="result-col image-col">
+        <div class="card">
+          <h4>🖼️ Imagem Enviada</h4>
+          @if (previewUrl(); as url) {
+            <img [src]="url" alt="Documento enviado" />
+          }
+          <div class="meta">
+            <span>Arquivo: {{ doc.filename }}</span>
+            <span>Data: {{ doc.createdAt | date:'dd/MM/yy HH:mm' }}</span>
+          </div>
+        </div>
+
+        <div class="card log-card">
+          <h4>📋 Log de Processamento</h4>
+          <ul>
+            <li>Status: <strong class="status-tag" [class.ok]="doc.status==='completed'" [class.err]="doc.status==='error'">{{ doc.status | uppercase }}</strong></li>
+            @if (doc.confidenceScore) {
+              <li>Confianca geral: <strong>{{ doc.confidenceScore | percent:'1.1' }}</strong></li>
+            }
+            @if (doc.processingTimeMs) {
+              <li>Tempo: <strong>{{ doc.processingTimeMs }}ms</strong></li>
+            }
+            <li>Regioes detectadas: <strong>{{ getRegionsCount(doc.detectedRegions) }}</strong></li>
+          </ul>
+        </div>
       </div>
 
-      @if (doc.confidenceScore) {
-        <div class="confidence">Confianca: {{ doc.confidenceScore | number:'1.2-4' }}</div>
-      }
-      @if (doc.processingTimeMs) {
-        <div class="time">Tempo: {{ doc.processingTimeMs }}ms</div>
-      }
+      <!-- Coluna direita: campos extraidos + texto bruto -->
+      <div class="result-col data-col">
 
-      @if (doc.extractedFields) {
-        <div class="fields-grid">
-          @for (field of getFields(doc.extractedFields); track field.key) {
-            <div class="field-card">
-              <span class="field-label">{{ field.key | titlecase }}</span>
-              <span class="field-value">{{ field.value }}</span>
+        <div class="card fields-card">
+          <div class="card-header">
+            <h4>✅ Campos Extraidos</h4>
+            @if (getFields(doc.extractedFields).length === 0) {
+              <span class="warn-tag">⚠️ Nenhum campo identificado</span>
+            }
+          </div>
+
+          @if (getFields(doc.extractedFields).length > 0) {
+            <div class="fields-grid">
+              @for (field of getFields(doc.extractedFields); track field.key) {
+                <div class="field-card">
+                  <span class="field-key">{{ field.key | titlecase }}</span>
+                  <span class="field-val">{{ field.value }}</span>
+                </div>
+              }
             </div>
           }
         </div>
-      }
 
-      <div class="actions">
-        <button (click)="clear()">Novo Upload</button>
-        <button class="secondary" (click)="viewHistory()">Historico</button>
+        <div class="card raw-text-card">
+          <h4>🔍 Texto Bruto (OCR)</h4>
+          <pre>{{ doc.rawOcrText || '(sem texto detectado)' }}</pre>
+        </div>
+
+        <div class="actions">
+          <button class="btn-primary" (click)="clear()">↺ Novo Upload</button>
+          <button class="btn-secondary" (click)="viewHistory()">📜 Ver Historico</button>
+        </div>
       </div>
-    </section>
+
+    </div>
   }
+
 </div>

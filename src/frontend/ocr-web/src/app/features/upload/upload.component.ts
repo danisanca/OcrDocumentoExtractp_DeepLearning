@@ -102,4 +102,12 @@ export class UploadComponent {
     }
     return Object.entries(obj).map(([key, value]) => ({ key, value: String(value) }));
   }
+
+  getRegionsCount(regions: string | unknown[]): number {
+    if (typeof regions === 'string') {
+      try { return JSON.parse(regions).length; }
+      catch { return 0; }
+    }
+    return Array.isArray(regions) ? regions.length : 0;
+  }
 }
