@@ -1,10 +1,10 @@
 import { Component } from '@angular/core';
-import { RouterOutlet } from '@angular/router';
+import { LayoutComponent } from './core/layout/layout.component';
 
 @Component({
   selector: 'app-root',
-  imports: [RouterOutlet],
-  template: '\u003capp-layout\u003e\u003c/app-layout\u003e',
+  imports: [LayoutComponent],
+  template: '<app-layout><\/app-layout>',
   styleUrl: './app.scss'
 })
 export class App {
