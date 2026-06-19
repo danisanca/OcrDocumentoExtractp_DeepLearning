@@ -28,7 +28,7 @@ app.add_middleware(
 )
 
 # Inicializar servicos no startup
-ocr_svc = OcrService(lang="pt", use_gpu=False)
+ocr_svc = OcrService(lang="por")
 parser_svc = ParserService()
 detect_svc = DetectionService()
 
