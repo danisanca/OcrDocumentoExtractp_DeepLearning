@@ -1,0 +1,32 @@
+<div class="layout-wrapper">
+  <header class="app-header">
+    <div class="brand">
+      <span class="logo">📄</span>
+      <span class="title">OCR Document Extractor</span>
+    </div>
+
+    <nav class="tabs">
+      <a
+        routerLink="/"
+        routerLinkActive="active"
+        [routerLinkActiveOptions]="{ exact: true }"
+        class="tab"
+        (click)="activeTab = 'upload'"
+      >
+        ⬆️ Upload
+      </a>
+      <a
+        routerLink="/documents"
+        routerLinkActive="active"
+        class="tab"
+        (click)="activeTab = 'history'"
+      >
+        📜 Histórico
+      </a>
+    </nav>
+  </header>
+
+  <main class="content">
+    <router-outlet></router-outlet>
+  </main>
+</div>

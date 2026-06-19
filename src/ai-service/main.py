@@ -61,11 +61,12 @@ async def extract_document(file: UploadFile = File(...)):
         image = Image.open(io.BytesIO(contents))
         img_array = np.array(image)
 
-        # Preprocessar
+        # Preprocessar + melhorar para OCR
         img_array = detect_svc.preprocess(img_array)
+        enhanced = detect_svc.enhance_for_ocr(img_array)
 
-        # OCR (deteccao + reconhecimento integrados no PaddleOCR)
-        ocr_regions = ocr_svc.recognize(img_array)
+        # OCR com imagem melhorada
+        ocr_regions = ocr_svc.recognize(enhanced)
 
         # Converter para formato interno
         regions = []
