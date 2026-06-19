@@ -1,0 +1,76 @@
+<div class="upload-container">
+  <header>
+    <h1>OCR Document Extractor</h1>
+    <p>Extraia automaticamente dados de RG, CNH, notas fiscais e mais.</p>
+  </header>
+
+  <section
+    class="drop-zone"
+    [class.dragging]="dragging()"
+    (dragover)="onDragOver($event)"
+    (dragleave)="onDragLeave($event)"
+    (drop)="onDrop($event)"
+  >
+    <input
+      type="file"
+      accept="image/*"
+      id="file-input"
+      (change)="onFileSelected($event)"
+    />
+    <label for="file-input" class="drop-label">
+      <div class="icon">📄</div>
+      <p>Arraste uma imagem aqui ou clique para selecionar</p>
+      <span class="hint">JPG, PNG | Max 20MB</span>
+    </label>
+  </section>
+
+  @if (error()) {
+    <div class="alert error">{{ error() }}</div>
+  }
+
+  @if (uploading()) {
+    <div class="progress-bar">
+      <div class="progress-fill" [style.width.%]="progress()"></div>
+      <span>Processando com IA... {{ progress() }}%</span>
+    </div>
+  }
+
+  @if (previewUrl(); as url) {
+    <section class="preview-section">
+      <h3>Preview</h3>
+      <img [src]="url" alt="Preview do documento" />
+    </section>
+  }
+
+  @if (result(); as doc) {
+    <section class="result-section">
+      <h3>Resultado da Extracao</h3>
+      <div class="status-badge" [class.success]="doc.status === 'completed'" [class.error]="doc.status === 'error'">
+        {{ doc.status === 'completed' ? 'Processado' : 'Erro' }}
+      </div>
+
+      @if (doc.confidenceScore) {
+        <div class="confidence">Confianca: {{ doc.confidenceScore | number:'1.2-4' }}</div>
+      }
+      @if (doc.processingTimeMs) {
+        <div class="time">Tempo: {{ doc.processingTimeMs }}ms</div>
+      }
+
+      @if (doc.extractedFields) {
+        <div class="fields-grid">
+          @for (field of getFields(doc.extractedFields); track field.key) {
+            <div class="field-card">
+              <span class="field-label">{{ field.key | titlecase }}</span>
+              <span class="field-value">{{ field.value }}</span>
+            </div>
+          }
+        </div>
+      }
+
+      <div class="actions">
+        <button (click)="clear()">Novo Upload</button>
+        <button class="secondary" (click)="viewHistory()">Historico</button>
+      </div>
+    </section>
+  }
+</div>

@@ -1,0 +1,59 @@
+<div class="list-container">
+  <header>
+    <h2>Historico de Documentos</h2>
+    <button (click)="goBack()">&larr; Novo Upload</button>
+  </header>
+
+  @if (loading()) {
+    <div class="loading">Carregando...</div>
+  }
+
+  @if (error()) {
+    <div class="alert error">{{ error() }}</div>
+  }
+
+  @if (!loading() && documents().length === 0) {
+    <div class="empty">Nenhum documento processado ainda.</div>
+  }
+
+  @if (!loading() && documents().length > 0) {
+    <table class="doc-table">
+      <thead>
+        <tr>
+          <th>Arquivo</th>
+          <th>Status</th>
+          <th>Confianca</th>
+          <th>Tempo</th>
+          <th>Data</th>
+          <th>Acoes</th>
+        </tr>
+      </thead>
+      <tbody>
+        @for (doc of documents(); track doc.id) {
+          <tr (click)="viewDetail(doc.id)" class="clickable">
+            <td>{{ doc.filename }}</td>
+            <td>
+              <span class="badge" [class.completed]="doc.status === 'completed'" [class.error]="doc.status === 'error'">
+                {{ doc.status === 'completed' ? 'Processado' : (doc.status === 'error' ? 'Erro' : doc.status) }}
+              </span>
+            </td>
+            <td>{{ doc.confidenceScore | number:'1.2-4' }}</td>
+            <td>{{ doc.processingTimeMs }}ms</td>
+            <td>{{ doc.createdAt | date:'dd/MM/yyyy HH:mm' }}</td>
+            <td>
+              <button class="delete-btn" (click)="deleteDoc($event, doc.id)">Excluir</button>
+            </td>
+          </tr>
+        }
+      </tbody>
+    </table>
+
+    @if (totalPages() > 1) {
+      <div class="pagination">
+        <button [disabled]="page() === 1" (click)="goToPage(page() - 1)">Anterior</button>
+        <span>Pagina {{ page() }} de {{ totalPages() }} ({{ totalCount() }} total)</span>
+        <button [disabled]="page() >= totalPages()" (click)="goToPage(page() + 1)">Proxima</button>
+      </div>
+    }
+  }
+</div>

@@ -1,16 +1,36 @@
 from fastapi import FastAPI, File, UploadFile, HTTPException
-from fastapi.responses import JSONResponse
+from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel
 from typing import List, Dict, Any, Optional
 import io
 import numpy as np
 from PIL import Image
-import cv2
-import json
-import re
 import time
+import logging
+import sys
 
-app = FastAPI(title="OCR AI Service", version="1.0.0")
+sys.path.insert(0, "/app")
+from services.ocr_service import OcrService
+from services.parser_service import ParserService
+from services.detection_service import DetectionService
+
+logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(message)s")
+logger = logging.getLogger(__name__)
+
+app = FastAPI(title="OCR AI Service", version="1.1.0", docs_url="/docs")
+
+app.add_middleware(
+    CORSMiddleware,
+    allow_origins=["*"],
+    allow_credentials=True,
+    allow_methods=["*"],
+    allow_headers=["*"],
+)
+
+# Inicializar servicos no startup
+ocr_svc = OcrService(lang="pt", use_gpu=False)
+parser_svc = ParserService()
+detect_svc = DetectionService()
 
 class Region(BaseModel):
     label: str
@@ -27,81 +47,63 @@ class ExtractionResult(BaseModel):
 
 @app.get("/health")
 def health_check():
-    return {"status": "ok"}
+    return {"status": "ok", "version": "1.1.0"}
 
 @app.post("/extract", response_model=ExtractionResult)
 async def extract_document(file: UploadFile = File(...)):
     start_time = time.time()
-    
+
     try:
-        # Validar tipo de imagem
-        if not file.content_type.startswith("image/"):
-            raise HTTPException(status_code=400, detail="Arquivo deve ser uma imagem")
-        
-        # Ler imagem
+        if not file.content_type or not file.content_type.startswith("image/"):
+            raise HTTPException(status_code=400, detail="Arquivo deve ser uma imagem.")
+
         contents = await file.read()
         image = Image.open(io.BytesIO(contents))
         img_array = np.array(image)
-        
-        # Simular pipeline de deteccao + OCR (stub ate modelo treinado)
-        regions = [
-            Region(label="nome", bbox=[120, 80, 340, 110], confidence=0.92, text="JOAO SILVA SANTOS"),
-            Region(label="cpf", bbox=[120, 140, 250, 165], confidence=0.95, text="123.456.789-00"),
-            Region(label="data_nascimento", bbox=[120, 190, 220, 215], confidence=0.88, text="15/03/1990"),
-            Region(label="rg", bbox=[320, 190, 440, 215], confidence=0.90, text="12.345.678-9"),
-        ]
-        
-        # Pos-processamento com regex
-        extracted_fields = parse_fields(regions)
-        
+
+        # Preprocessar
+        img_array = detect_svc.preprocess(img_array)
+
+        # OCR (deteccao + reconhecimento integrados no PaddleOCR)
+        ocr_regions = ocr_svc.recognize(img_array)
+
+        # Converter para formato interno
+        regions = []
+        for r in ocr_regions:
+            regions.append(Region(
+                label=r["label"],
+                bbox=r["bbox"],
+                confidence=r["confidence"],
+                text=r.get("text")
+            ))
+
+        # Pos-processamento com regex e heuristica
+        extracted_fields = parser_svc.parse(ocr_regions)
+
+        raw_text = "\n".join([r.text or "" for r in regions])
+        scores = [r.confidence for r in regions if r.confidence]
+        avg_confidence = round(float(np.mean(scores)), 4) if scores else 0.0
+
         processing_time_ms = int((time.time() - start_time) * 1000)
-        
+
+        logger.info(
+            "Processamento concluido: %s | Regioes: %d | Score: %.4f | Tempo: %dms",
+            file.filename, len(regions), avg_confidence, processing_time_ms
+        )
+
         return ExtractionResult(
             regions=regions,
             extracted_fields=extracted_fields,
-            raw_text="\n".join([r.text or "" for r in regions]),
-            confidence_score=round(np.mean([r.confidence for r in regions]), 4),
+            raw_text=raw_text,
+            confidence_score=avg_confidence,
             processing_time_ms=processing_time_ms
         )
-        
-    except Exception as e:
-        raise HTTPException(status_code=500, detail=str(e))
 
-def parse_fields(regions: List[Region]) -> Dict[str, Any]:
-    fields = {}
-    
-    for region in regions:
-        text = region.text or ""
-        label = region.label.lower()
-        
-        if label == "cpf":
-            # Validar e formatar CPF
-            cpf_match = re.search(r'(\d{3})[.\s]?(\d{3})[.\s]?(\d{3})[-\s]?(\d{2})', text)
-            if cpf_match:
-                fields["cpf"] = f"{cpf_match.group(1)}.{cpf_match.group(2)}.{cpf_match.group(3)}-{cpf_match.group(4)}"
-            else:
-                fields["cpf"] = text.strip()
-                
-        elif label in ["data", "data_nascimento", "dt_nasc", "nascimento"]:
-            # Validar data
-            date_match = re.search(r'(\d{2})[/\-.](\d{2})[/\-.](\d{4})', text)
-            if date_match:
-                fields[label] = f"{date_match.group(1)}/{date_match.group(2)}/{date_match.group(3)}"
-            else:
-                fields[label] = text.strip()
-                
-        elif label == "valor" or label == "total":
-            # Formatacao de moeda
-            val_match = re.search(r'R?\$?\s*(\d+[.,]?\d*)', text.replace('.', ',').replace(',', '.'))
-            if val_match:
-                fields[label] = float(val_match.group(1).replace(',', '.'))
-            else:
-                fields[label] = text.strip()
-                
-        else:
-            fields[label] = text.strip()
-    
-    return fields
+    except HTTPException:
+        raise
+    except Exception as e:
+        logger.error("Erro no processamento: %s", str(e), exc_info=True)
+        raise HTTPException(status_code=500, detail=f"Erro interno: {str(e)}")
 
 if __name__ == "__main__":
     import uvicorn

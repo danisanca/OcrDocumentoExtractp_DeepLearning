@@ -47,5 +47,15 @@ docker-compose up --build
 - Swagger: http://localhost:5000/swagger
 - PostgreSQL: localhost:5432
 
+## Cronograma de Desenvolvimento
+
+| Fase | Tarefa | Status |
+|------|--------|--------|
+| Fase 1 | **Backend .NET** - Configurar EF Core migrations, appsettings, DTOs e finalizar DocumentsController | Em andamento |
+| Fase 2 | **AI Service Python** - Substituir stub por pipeline real YOLO + PaddleOCR com download de modelos | Pendente |
+| Fase 3 | **Frontend Angular** - Criar componentes de upload, preview, service HTTP e binding de campos | Pendente |
+| Fase 4 | **Integracao** - Ajustar docker-compose, healthchecks, networking e testar end-to-end | Pendente |
+| Fase 5 | **Polimento** - Testes unitarios, logging, tratamento de erros, CI/CD e README atualizado | Pendente |
+
 ## Status
-Em desenvolvimento.
+Em desenvolvimento - Fase 1: Backend .NET.

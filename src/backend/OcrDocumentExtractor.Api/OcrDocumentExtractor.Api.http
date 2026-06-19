@@ -1,6 +1,24 @@
-@OcrDocumentExtractor.Api_HostAddress = http://localhost:5224
+@OcrDocumentExtractor.Api_HostAddress = http://localhost:5000
 
-GET {{OcrDocumentExtractor.Api_HostAddress}}/weatherforecast/
-Accept: application/json
+### Health Check
+GET {{OcrDocumentExtractor.Api_HostAddress}}/health
 
-###
+### Listar Documentos
+GET {{OcrDocumentExtractor.Api_HostAddress}}/api/documents?page=1&pageSize=20
+
+### Buscar Documento por ID
+GET {{OcrDocumentExtractor.Api_HostAddress}}/api/documents/00000000-0000-0000-0000-000000000000
+
+### Upload de Imagem
+POST {{OcrDocumentExtractor.Api_HostAddress}}/api/documents/upload
+Content-Type: multipart/form-data; boundary=----WebKitFormBoundary
+
+------WebKitFormBoundary
+Content-Disposition: form-data; name="file"; filename="documento.jpg"
+Content-Type: image/jpeg
+
+< ./sample.jpg
+------WebKitFormBoundary--
+
+### Swagger UI
+GET {{OcrDocumentExtractor.Api_HostAddress}}/swagger/index.html
