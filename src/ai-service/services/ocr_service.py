@@ -1,7 +1,7 @@
 from paddleocr import PaddleOCR
 import numpy as np
-import cv2
 import logging
+from PIL import Image
 
 logger = logging.getLogger(__name__)
 
@@ -33,5 +33,5 @@ class OcrService:
                         "confidence": float(score),
                         "text": text
                     })
-        logger.info(f"OCR detectou {len(regions)} regioes.")
+        logger.info("OCR detectou %d regioes.", len(regions))
         return regions
