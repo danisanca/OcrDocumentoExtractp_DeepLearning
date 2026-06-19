@@ -1,14 +1,13 @@
 # OcrDocumentExtractor - OCR e Extração de Documentos
 
 ## Visão Geral
-Projeto de Visão Computacional que utiliza **YOLO + OCR + Regex** para extrair campos estruturados de documentos (RG, CNH, nota fiscal, recibo) a partir de fotos.
+Projeto de Visão Computacional que utiliza **OCR + Regex** para extrair campos estruturados de documentos (RG, CNH, nota fiscal, recibo) a partir de fotos.
 
 ## Pipeline
 1. **Upload de Imagem** → Frontend Angular
-2. **Detecção de Regiões** → Modelo YOLOv8 identifica caixas de texto (Nome, CPF, Data, Valor, etc.)
-3. **OCR** → PaddleOCR/EasyOCR lê o texto de cada região detectada
-4. **Pós-processamento** → Regex valida e formata CPF, datas, valores monetários
-5. **Persistência** → Dados estruturados salvos no PostgreSQL via API C#
+2. **OCR** → Tesseract OCR le texto da imagem (deteccao de regioes de texto)
+3. **Pos-processamento** → Regex valida e formata CPF, datas, valores monetarios
+4. **Persistencia** → Dados estruturados salvos no PostgreSQL via API C#
 
 ## Stack
 | Camada | Tecnologia |
@@ -17,8 +16,8 @@ Projeto de Visão Computacional que utiliza **YOLO + OCR + Regex** para extrair 
 | Backend | C# .NET 10 Web API |
 | Banco de Dados | PostgreSQL 16 |
 | Infra | Docker + Docker Compose |
-| IA | Python (YOLOv8, PaddleOCR) via microserviço |
-| API Docs | Swagger/OpenAPI |
+| IA | Python (Tesseract OCR, parser com regex) via microservico |
+| API Docs | OpenAPI nativo (.NET 10)
 
 ## Estrutura do Repositório
 ```
