@@ -56,3 +56,6 @@ src/ai-service/models/
 tmp/
 temp/
 uploads/
+
+# Documentos locais
+roadmapOfProject.md
